@@ -62,6 +62,11 @@ pub const TIMER_OUT: Duration = Duration::from_secs(1);
 pub(crate) const API_LOG_INTERVAL: Duration = Duration::from_secs(600);
 pub const DEFAULT_KEEP_ALIVE: i32 = 60_000;
 
+const BUILTIN_RENDEZVOUS_SERVER: &str = "rd.yilin101.com:21116";
+const BUILTIN_RELAY_SERVER: &str = "rd.yilin101.com:21117";
+const BUILTIN_API_SERVER: &str = "https://rd.yilin101.com:1010";
+const BUILTIN_SERVER_KEY: &str = "yPIfb1M4pLIeL0BL1KQfYSUK3UJnHAK53PBhMrxOQtI=";
+
 const MIN_VER_MULTI_UI_SESSION: &str = "1.2.4";
 
 pub mod input {
@@ -2516,9 +2521,11 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 }
 
 pub fn load_custom_client() {
+    apply_builtin_server_config();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
+        apply_builtin_server_config();
         return;
     }
     let Some(path) = std::env::current_exe().map_or(None, |x| x.parent().map(|x| x.to_path_buf()))
@@ -2535,6 +2542,24 @@ pub fn load_custom_client() {
         };
         read_custom_client(&data.trim());
     }
+    apply_builtin_server_config();
+}
+
+fn apply_builtin_server_config() {
+    let mut settings = config::OVERWRITE_SETTINGS.write().unwrap();
+    settings.insert(
+        keys::OPTION_CUSTOM_RENDEZVOUS_SERVER.to_owned(),
+        BUILTIN_RENDEZVOUS_SERVER.to_owned(),
+    );
+    settings.insert(
+        keys::OPTION_RELAY_SERVER.to_owned(),
+        BUILTIN_RELAY_SERVER.to_owned(),
+    );
+    settings.insert(
+        keys::OPTION_API_SERVER.to_owned(),
+        BUILTIN_API_SERVER.to_owned(),
+    );
+    settings.insert(keys::OPTION_KEY.to_owned(), BUILTIN_SERVER_KEY.to_owned());
 }
 
 fn read_custom_client_advanced_settings(
