@@ -66,6 +66,12 @@ const BUILTIN_RENDEZVOUS_SERVER: &str = "rd.yilin101.com:21116";
 const BUILTIN_RELAY_SERVER: &str = "rd.yilin101.com:21117";
 const BUILTIN_API_SERVER: &str = "https://rd.yilin101.com:1010";
 const BUILTIN_SERVER_KEY: &str = "yPIfb1M4pLIeL0BL1KQfYSUK3UJnHAK53PBhMrxOQtI=";
+pub(crate) const BUILTIN_SERVER_OPTIONS: [(&str, &str); 4] = [
+    (keys::OPTION_CUSTOM_RENDEZVOUS_SERVER, BUILTIN_RENDEZVOUS_SERVER),
+    (keys::OPTION_RELAY_SERVER, BUILTIN_RELAY_SERVER),
+    (keys::OPTION_API_SERVER, BUILTIN_API_SERVER),
+    (keys::OPTION_KEY, BUILTIN_SERVER_KEY),
+];
 
 const MIN_VER_MULTI_UI_SESSION: &str = "1.2.4";
 
@@ -2547,19 +2553,10 @@ pub fn load_custom_client() {
 
 fn apply_builtin_server_config() {
     let mut settings = config::OVERWRITE_SETTINGS.write().unwrap();
-    settings.insert(
-        keys::OPTION_CUSTOM_RENDEZVOUS_SERVER.to_owned(),
-        BUILTIN_RENDEZVOUS_SERVER.to_owned(),
+    settings.extend(
+        BUILTIN_SERVER_OPTIONS
+            .map(|(key, value)| (key.to_owned(), value.to_owned())),
     );
-    settings.insert(
-        keys::OPTION_RELAY_SERVER.to_owned(),
-        BUILTIN_RELAY_SERVER.to_owned(),
-    );
-    settings.insert(
-        keys::OPTION_API_SERVER.to_owned(),
-        BUILTIN_API_SERVER.to_owned(),
-    );
-    settings.insert(keys::OPTION_KEY.to_owned(), BUILTIN_SERVER_KEY.to_owned());
 }
 
 fn read_custom_client_advanced_settings(

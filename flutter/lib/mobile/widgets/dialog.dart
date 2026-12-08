@@ -63,13 +63,23 @@ void showServerSettings(OverlayDialogManager dialogManager,
     print("Invalid server config: $e");
   }
   showServerSettingsWithValue(
-      ServerConfig.fromOptions(options), dialogManager, setState);
+    ServerConfig.fromOptions(options),
+    dialogManager,
+    setState,
+    readOnly: const [
+      'custom-rendezvous-server',
+      'relay-server',
+      'api-server',
+      'key',
+    ].every((key) => bind.mainIsOptionFixed(key: key)),
+  );
 }
 
 void showServerSettingsWithValue(
     ServerConfig serverConfig,
     OverlayDialogManager dialogManager,
-    void Function(VoidCallback)? upSetState) async {
+    void Function(VoidCallback)? upSetState,
+    {bool readOnly = false}) async {
   const labelWidth = 120.0;
   const labelSpacing = 8.0;
   var isInProgress = false;
@@ -128,7 +138,8 @@ void showServerSettingsWithValue(
                     EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                 showLabelText: false,
                 validator: validator,
-                autofocus: autofocus,
+                autofocus: autofocus && !readOnly,
+                readOnly: readOnly,
               ).workaroundFreezeLinuxMint(),
             ),
           ],
@@ -140,6 +151,7 @@ void showServerSettingsWithValue(
         controller: controller,
         errorMsg: errorMsg,
         validator: validator,
+        readOnly: readOnly,
       ).workaroundFreezeLinuxMint();
     }
 
@@ -147,7 +159,7 @@ void showServerSettingsWithValue(
       title: Row(
         children: [
           Expanded(child: Text(translate('ID/Relay Server'))),
-          ...ServerConfigImportExportWidgets(controllers, errMsgs),
+          if (!readOnly) ...ServerConfigImportExportWidgets(controllers, errMsgs),
         ],
       ),
       content: ConstrainedBox(
@@ -178,17 +190,19 @@ void showServerSettingsWithValue(
                       return null;
                     },
                   ),
-                  Padding(
-                    padding: EdgeInsetsDirectional.only(
-                      start: isDesktop || isWeb ? labelWidth + labelSpacing : 0,
+                  if (!readOnly)
+                    Padding(
+                      padding: EdgeInsetsDirectional.only(
+                        start:
+                            isDesktop || isWeb ? labelWidth + labelSpacing : 0,
+                      ),
+                      child: ApiServerWarning(
+                        controller: apiCtrl,
+                        idController: idCtrl,
+                        message: translate('api_server_connection_tip'),
+                        emptyMessage: translate('api_server_empty_tip'),
+                      ),
                     ),
-                    child: ApiServerWarning(
-                      controller: apiCtrl,
-                      idController: idCtrl,
-                      message: translate('api_server_connection_tip'),
-                      emptyMessage: translate('api_server_empty_tip'),
-                    ),
-                  ),
                   SizedBox(height: 8),
                   buildField('Key', keyCtrl, ''),
                   if (isInProgress)
@@ -204,18 +218,19 @@ void showServerSettingsWithValue(
         dialogButton('Cancel', onPressed: () {
           close();
         }, isOutline: true),
-        dialogButton(
-          'OK',
-          onPressed: () async {
-            if (await submit()) {
-              close();
-              showToast(translate('Successful'));
-              upSetState?.call(() {});
-            } else {
-              showToast(translate('Failed'));
-            }
-          },
-        ),
+        if (!readOnly)
+          dialogButton(
+            'OK',
+            onPressed: () async {
+              if (await submit()) {
+                close();
+                showToast(translate('Successful'));
+                upSetState?.call(() {});
+              } else {
+                showToast(translate('Failed'));
+              }
+            },
+          ),
       ],
     );
   });
@@ -227,11 +242,13 @@ TextFormField serverSettingsTextFormField({
   required String errorMsg,
   String? Function(String?)? validator,
   bool autofocus = false,
+  bool readOnly = false,
   bool showLabelText = true,
   EdgeInsetsGeometry? contentPadding,
 }) {
   return TextFormField(
     controller: controller,
+    readOnly: readOnly,
     decoration: InputDecoration(
       labelText: showLabelText ? label : null,
       errorText: errorMsg.isEmpty ? null : errorMsg,

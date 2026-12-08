@@ -361,6 +361,12 @@ pub fn get_options() -> String {
     };
     let mut m = serde_json::Map::new();
     for (k, v) in options.iter() {
+        if crate::common::BUILTIN_SERVER_OPTIONS
+            .iter()
+            .any(|(key, _)| *key == k.as_str())
+        {
+            continue;
+        }
         m.insert(k.into(), v.to_owned().into());
     }
     serde_json::to_string(&m).unwrap_or_default()
